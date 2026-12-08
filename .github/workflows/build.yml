@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python-version: [ "3.11" , "3.12" , "3.13", "3.14" ]
+        python-version: [ "3.11" , "3.12" , "3.13", "3.14", "3.15" ]
     steps:
       - uses: actions/checkout@v7
       - name: Set up Python ${{ matrix.python-version }}
@@ -111,10 +111,10 @@ jobs:
         if: runner.os != 'Linux'
         with:
           target: "${{ matrix.os == 'windows-2022' && 'i686-pc-windows-msvc' || ( matrix.arch == 'arm64' && 'aarch64-apple-darwin' || 'x86_64-apple-darwin') }}"
-      - name: Set up Python 3.14
+      - name: Set up Python 3.15
         uses: actions/setup-python@v7
         with:
-          python-version: 3.14
+          python-version: 3.15
       - name: Upgrade pip
         run: |
           python -m pip install --upgrade pip
@@ -142,10 +142,10 @@ jobs:
     steps:
       - name: Download wheels
         uses: actions/download-artifact@v8
-      - name: Set up Python 3.14
+      - name: Set up Python 3.15
         uses: actions/setup-python@v7
         with:
-          python-version: 3.14
+          python-version: 3.15
       - name: Upgrade pip
         run: |
           python -m pip install --upgrade pip
