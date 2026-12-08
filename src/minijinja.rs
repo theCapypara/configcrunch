@@ -5,7 +5,7 @@ use std::sync::Arc;
 use crate::conv::{PyYamlConfigDocument, SimpleYcdValueType, YHashMap, YcdValueType};
 use crate::pyutil::ClonePyRef;
 use crate::{FORCE_STRING, YamlConfigDocument};
-use minijinja::value::{Object, Value, ValueKind};
+use minijinja::value::{Object, Serde, Value, ValueKind};
 use minijinja::{Environment, Error, ErrorKind, State};
 use pyo3::IntoPyObjectExt;
 use pyo3::prelude::*;
@@ -136,7 +136,7 @@ fn convert_pyerr<_T>(in_e: pyo3::PyErr) -> Result<_T, Error> {
 impl From<SimpleYcdValueType> for Value {
     fn from(in_v: SimpleYcdValueType) -> Self {
         match in_v {
-            SimpleYcdValueType::Dict(v) => Value::from_serialize(&v),
+            SimpleYcdValueType::Dict(v) => Value::from(Serde(&v)),
             SimpleYcdValueType::List(v) => Value::from(v),
             SimpleYcdValueType::YString(v) => Value::from(v),
             SimpleYcdValueType::Bool(v) => Value::from(v),
@@ -221,7 +221,7 @@ impl Display for VariableHelper {
 }
 
 impl Object for VariableHelper {
-    fn call(self: &Arc<Self>, state: &State, args: &[Value]) -> Result<Value, Error> {
+    fn call(self: &Arc<Self>, state: &mut State<'_, '_>, args: &[Value]) -> Result<Value, Error> {
         Python::attach(|py| TemplateRenderer::create_helper_fn(self.0.clone_ref(py))(state, args))
     }
 }
@@ -250,7 +250,7 @@ impl Object for PyYamlConfigDocument {
 
     fn call_method(
         self: &Arc<Self>,
-        state: &State,
+        state: &mut State<'_, '_>,
         name: &str,
         args: &[Value],
     ) -> Result<Value, Error> {
@@ -296,7 +296,7 @@ impl Object for YHashMap<String, YcdValueType> {
 
     fn call_method(
         self: &Arc<Self>,
-        _state: &State,
+        _state: &mut State<'_, '_>,
         name: &str,
         _args: &[Value],
     ) -> Result<Value, Error> {
@@ -304,7 +304,7 @@ impl Object for YHashMap<String, YcdValueType> {
             "items" => Ok(Value::from(
                 self.0
                     .iter()
-                    .map(|(k, v)| Value::from_serialize(YHashMapItem(k.clone(), v)))
+                    .map(|(k, v)| Value::from(Serde(YHashMapItem(k.clone(), v))))
                     .collect::<Vec<Value>>(),
             )),
             "values" => Python::attach(|py| {

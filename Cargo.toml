@@ -1,6 +1,6 @@
 [package]
 name = "configcrunch"
-version = "2.1.1"
+version = "2.2.0"
 authors = ["Marco Köpcke <hello@capypara.de>"]
 edition = "2024"
 repository = "https://github.com/theCapypara/configcrunch"
@@ -12,8 +12,8 @@ crate-type = ["cdylib"]
 name = "configcrunch"
 
 [dependencies]
-pyo3 = { version = "0.28", features = ["extension-module"] }
+pyo3 = { version = "0.30", features = ["extension-module"] }
 serde = { version = "1", features = ["derive"] }
 serde_yaml = "0.9"
-minijinja = "2"
-path-absolutize = "3"
+minijinja = { version = "3.1", features = ["serde"] }
+path-absolutize = "4"
