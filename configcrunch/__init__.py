@@ -23,13 +23,15 @@ def variable_helper(func):
 
 try:
     import yaml
+
+
     def ycd_representer(dumper, data):
         return dumper.represent_mapping('!' + data.__class__.__name__, data.items())
 
-    yaml.add_multi_representer(YamlConfigDocument, ycd_representer)
+
+    yaml.add_multi_representer(YamlConfigDocument, ycd_representer)  # type: ignore
 except ImportError:
     pass
-
 
 # Public classes and functions
 __all__ = [
