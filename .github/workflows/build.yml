@@ -74,8 +74,6 @@ jobs:
           #- os: ubuntu-latest
           #  arch: arm64
           - os: macos-14
-            arch: x86_64
-          - os: macos-14
             arch: arm64
           - os: windows-2022
             arch: x86
@@ -110,7 +108,7 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
         if: runner.os != 'Linux'
         with:
-          target: "${{ matrix.os == 'windows-2022' && 'i686-pc-windows-msvc' || ( matrix.arch == 'arm64' && 'aarch64-apple-darwin' || 'x86_64-apple-darwin') }}"
+          target: "${{ matrix.os == 'windows-2022' && 'i686-pc-windows-msvc' || ( matrix.arch == 'arm64' && 'aarch64-apple-darwin') }}"
       - name: Set up Python 3.15
         uses: actions/setup-python@v7
         with:
