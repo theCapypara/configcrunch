@@ -1,4 +1,4 @@
 setuptools-rust
 toml
-pyyaml==6.0.4
+pyyaml==6.0.5
 furo
