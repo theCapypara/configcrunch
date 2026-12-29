@@ -4,7 +4,8 @@ use std::fmt::{Debug, Display, Formatter};
 use pyo3::prelude::*;
 use pyo3::types::{PyBool, PyDict, PyFloat, PyInt, PyList, PyString};
 use pyo3::{IntoPyObjectExt, exceptions};
-use serde::{Deserialize, Serialize, Serializer};
+use serde::de::{DeserializeSeed, MapAccess, SeqAccess, Visitor};
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use crate::YamlConfigDocument;
 use crate::pyutil::ClonePyRef;
@@ -137,7 +138,7 @@ impl YcdValueType {
 }
 
 /// Same as YcdValueType but without any containing Ycd; for deserialization
-#[derive(Serialize, Deserialize, Clone, Debug, Default)]
+#[derive(Serialize, Clone, Debug, Default)]
 #[serde(untagged)]
 pub(crate) enum SimpleYcdValueType {
     Dict(HashMap<String, SimpleYcdValueType>),
@@ -149,6 +150,102 @@ pub(crate) enum SimpleYcdValueType {
     #[default]
     Null,
     //CatchAll(Py<PyAny>), // This extraction never fails
+}
+
+// Not derived: serde reads untagged enums into a buffer before trying the variants, so an error
+// found while doing that no longer has a position in the file.
+impl<'de> Deserialize<'de> for SimpleYcdValueType {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: Deserializer<'de>,
+    {
+        deserializer.deserialize_any(SimpleYcdValueVisitor)
+    }
+}
+
+struct SimpleYcdValueVisitor;
+
+impl<'de> Visitor<'de> for SimpleYcdValueVisitor {
+    type Value = SimpleYcdValueType;
+
+    fn expecting(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        write!(f, "a dictionary, list, string, bool, int, float or null")
+    }
+
+    fn visit_map<A>(self, mut map: A) -> Result<Self::Value, A::Error>
+    where
+        A: MapAccess<'de>,
+    {
+        let mut dict = HashMap::new();
+        while let Some(k) = map.next_key_seed(DictKey)? {
+            dict.insert(k, map.next_value()?);
+        }
+        Ok(SimpleYcdValueType::Dict(dict))
+    }
+
+    fn visit_seq<A>(self, mut seq: A) -> Result<Self::Value, A::Error>
+    where
+        A: SeqAccess<'de>,
+    {
+        let mut list = Vec::new();
+        while let Some(v) = seq.next_element()? {
+            list.push(v);
+        }
+        Ok(SimpleYcdValueType::List(list))
+    }
+
+    fn visit_str<E>(self, v: &str) -> Result<Self::Value, E> {
+        Ok(SimpleYcdValueType::YString(v.to_string()))
+    }
+
+    fn visit_bool<E>(self, v: bool) -> Result<Self::Value, E> {
+        Ok(SimpleYcdValueType::Bool(v))
+    }
+
+    fn visit_i64<E>(self, v: i64) -> Result<Self::Value, E> {
+        Ok(SimpleYcdValueType::Int(v))
+    }
+
+    fn visit_u64<E>(self, v: u64) -> Result<Self::Value, E> {
+        Ok(match i64::try_from(v) {
+            Ok(v) => SimpleYcdValueType::Int(v),
+            Err(_) => SimpleYcdValueType::Float(v as f64),
+        })
+    }
+
+    fn visit_f64<E>(self, v: f64) -> Result<Self::Value, E> {
+        Ok(SimpleYcdValueType::Float(v))
+    }
+
+    fn visit_unit<E>(self) -> Result<Self::Value, E> {
+        Ok(SimpleYcdValueType::Null)
+    }
+}
+
+/// Reads a dictionary key. Reading it as a String directly would silently turn 80 into "80".
+struct DictKey;
+
+impl<'de> DeserializeSeed<'de> for DictKey {
+    type Value = String;
+
+    fn deserialize<D>(self, deserializer: D) -> Result<Self::Value, D::Error>
+    where
+        D: Deserializer<'de>,
+    {
+        deserializer.deserialize_any(self)
+    }
+}
+
+impl Visitor<'_> for DictKey {
+    type Value = String;
+
+    fn expecting(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        write!(f, "a string as key")
+    }
+
+    fn visit_str<E>(self, v: &str) -> Result<Self::Value, E> {
+        Ok(v.to_string())
+    }
 }
 
 impl Display for YcdValueType {

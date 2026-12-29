@@ -1,0 +1,6 @@
+base:
+  str_field: value
+  more:
+    ports:
+      https: 443
+      80: http

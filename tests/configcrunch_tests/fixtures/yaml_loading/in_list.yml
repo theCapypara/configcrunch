@@ -1,0 +1,6 @@
+base:
+  str_field: value
+  level_array:
+    - name: first
+      more: 1
+    - name: {{ parent().str_field }}
