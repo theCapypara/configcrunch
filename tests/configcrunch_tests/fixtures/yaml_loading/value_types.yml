@@ -1,0 +1,10 @@
+base:
+  str_field: value
+  int_field: -12
+  more:
+    quoted: "12"
+    int: 12
+    float: 1.5
+    bool: true
+    null_value: null
+    list: [a, 1, [b], {c: false}]
